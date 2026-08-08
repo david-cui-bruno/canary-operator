@@ -71,6 +71,20 @@ kubectl apply -f config/samples/rollout.yaml
 kubectl get canaryrollouts -w   # TARGET, PHASE, STEP, CANARY, STABLE columns
 ```
 
+## Real-cluster acceptance run (kind)
+
+Beyond envtest, the operator was exercised end-to-end on a kind cluster with
+real nginx pods and real kubelet readiness:
+
+- **Promotion**: `web` (nginx:1.27, 4 replicas) rolled to nginx:1.29 through
+  25% -> 50% steps; observed final state: `image=nginx:1.29 replicas=4`,
+  canary Deployment deleted, phase `Succeeded/Promoted`.
+- **Rollback**: a rollout to `nginx:this-tag-does-not-exist` (ImagePullBackOff,
+  a failure mode envtest cannot produce) hit the 30s progress deadline and
+  rolled back: stable restored to 4 ready replicas on the previous image,
+  canary deleted, phase `Failed` with reason `canary not ready within 30s at
+  step 0`.
+
 ## Design notes
 
 - **Status is the state machine.** `stepIndex`, `stepStartTime`,
