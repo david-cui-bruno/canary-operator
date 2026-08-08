@@ -1,0 +1,19 @@
+# Example: canary rollout of nginx:1.29 over a 3-step schedule.
+# Prereq: a Deployment named "web" in the same namespace.
+apiVersion: rollouts.dcui.dev/v1alpha1
+kind: CanaryRollout
+metadata:
+  name: web-v2
+spec:
+  targetRef: web
+  image: nginx:1.29
+  steps:
+    - weight: 10
+      pauseSeconds: 60    # hold at 10% for a minute of metrics soak
+    - weight: 30
+      pauseSeconds: 120
+    - weight: 60
+      pauseSeconds: 120
+  healthGate:
+    progressDeadlineSeconds: 180  # canary must go ready within 3 min per step
+    maxRestarts: 1                # >1 container restart across canary pods = rollback
